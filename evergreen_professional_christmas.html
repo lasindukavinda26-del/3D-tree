@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Evergreen — Christmas Experience</title>
+<meta name="theme-color" content="#06151b">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Playfair+Display:wght@500;600;700&display=swap');
+:root{--gold:#e8c879;--ice:#d8f4f2;--glass:rgba(7,22,29,.62)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#06151b;color:#f6f4ee;font-family:'DM Sans',sans-serif}
+canvas{display:block}
+.overlay{position:fixed;inset:0;pointer-events:none;z-index:2;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(18px,4vw,42px)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.brand{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--gold);font-weight:600}
+.brand span{display:block;margin-top:7px;color:#c7d8d9;letter-spacing:.12em;font-size:10px;font-weight:400}
+.pill{border:1px solid rgba(232,200,121,.35);background:var(--glass);backdrop-filter:blur(16px);border-radius:30px;padding:9px 14px;font-size:10px;letter-spacing:.12em;color:#f2e5bf;text-transform:uppercase}
+.hero{position:absolute;left:50%;top:49%;transform:translate(-50%,-50%);text-align:center;width:min(90%,680px);pointer-events:none}
+.kicker{font-size:10px;letter-spacing:.36em;text-transform:uppercase;color:var(--gold);margin-bottom:14px}
+h1{font-family:'Playfair Display',serif;font-size:clamp(40px,9vw,92px);font-weight:500;line-height:.98;letter-spacing:-.035em;margin:0;text-shadow:0 5px 35px rgba(0,0,0,.25)}
+h1 em{color:var(--gold);font-style:normal}
+.subtitle{margin:18px auto 0;color:#d4e3e4;font-size:clamp(11px,2.4vw,14px);letter-spacing:.12em}
+.bottom{display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
+.hint{font-size:10px;letter-spacing:.1em;color:#b9cccf;line-height:1.7}
+.controls{pointer-events:auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.ctrl{border:1px solid rgba(212,244,242,.17);background:rgba(5,22,28,.68);color:#eaf5f4;backdrop-filter:blur(12px);padding:10px 13px;border-radius:24px;font:500 10px 'DM Sans',sans-serif;letter-spacing:.08em;cursor:pointer;transition:.25s}
+.ctrl:hover,.ctrl.active{border-color:var(--gold);color:var(--gold);background:rgba(35,42,35,.8)}
+.rangeWrap{pointer-events:auto;display:flex;align-items:center;gap:10px;color:#c4d8d9;font-size:10px;letter-spacing:.1em;margin-top:10px;justify-content:flex-end}
+input[type=range]{width:90px;accent-color:var(--gold)}
+.vignette{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at center,transparent 38%,rgba(0,8,13,.52) 100%)}
+@media(max-width:520px){.overlay{padding:18px}.pill{font-size:9px;padding:8px 10px}.hero{top:46%}.bottom{align-items:flex-end}.hint{max-width:130px}.ctrl{padding:9px 10px}.rangeWrap{font-size:9px}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div class="vignette"></div>
+<div class="overlay">
+  <div class="top">
+    <div class="brand">Evergreen Studio<span>AN IMMERSIVE HOLIDAY MOMENT</span></div>
+    <div class="pill">✦ Winter Edition · 2026</div>
+  </div>
+  <div class="hero">
+    <div class="kicker">A little wonder for your world</div>
+    <h1>Merry <em>Christmas</em></h1>
+    <div class="subtitle">May your days be bright, peaceful & full of magic.</div>
+  </div>
+  <div class="bottom">
+    <div class="hint">DRAG TO ORBIT<br>PINCH OR SCROLL TO ZOOM</div>
+    <div>
+      <div class="controls">
+        <button class="ctrl active" id="snowBtn">❄ Snow · ON</button>
+        <button class="ctrl active" id="rotateBtn">⟳ Auto Orbit · ON</button>
+        <button class="ctrl" id="lightsBtn">✦ Lights · ON</button>
+      </div>
+      <div class="rangeWrap">GLOW <input id="glow" type="range" min="0.4" max="2.5" step="0.1" value="1.4"></div>
+    </div>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color('#061b24');
+scene.fog=new THREE.FogExp2('#061b24',.025);
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);
+camera.position.set(0,5.4,14.6);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
+renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.target.set(0,3.15,0);controls.enableDamping=true;controls.dampingFactor=.045;controls.minDistance=7;controls.maxDistance=22;controls.maxPolarAngle=Math.PI*.78;
+scene.add(new THREE.HemisphereLight(0xc7f5ff,0x10221d,1.6));
+const key=new THREE.DirectionalLight(0xffe6b5,3.2);key.position.set(-4,9,5);key.castShadow=true;key.shadow.mapSize.set(1024,1024);scene.add(key);
+const rim=new THREE.PointLight(0x45d8cf,24,18);rim.position.set(4,4,-4);scene.add(rim);
+const fill=new THREE.PointLight(0x3878aa,13,18);fill.position.set(-5,2,3);scene.add(fill);
+
+const ground=new THREE.Mesh(new THREE.CircleGeometry(22,96),new THREE.MeshStandardMaterial({color:0x0b242a,roughness:.34,metalness:.24}));
+ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+const pedestal=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.22,.28,48),new THREE.MeshStandardMaterial({color:0x152c30,metalness:.65,roughness:.25}));
+pedestal.position.y=.05;pedestal.castShadow=true;scene.add(pedestal);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(1.05,.025,8,80),new THREE.MeshStandardMaterial({color:0xd9b968,metalness:.8,roughness:.25,emissive:0x4d2c08,emissiveIntensity:.4}));
+ring.rotation.x=Math.PI/2;ring.position.y=.2;scene.add(ring);
+
+const tree=new THREE.Group();scene.add(tree);
+const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.19,.35,2.5,16),new THREE.MeshStandardMaterial({color:0x59351f,roughness:.92}));
+trunk.position.y=1.25;trunk.castShadow=true;tree.add(trunk);
+const greens=[0x064b32,0x075b3a,0x087246,0x0a8050,0x06432c].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.82}));
+const layers=8;
+for(let i=0;i<layers;i++){
+ const y=1.25+i*.62, radius=2.55-i*.285;
+ const cone=new THREE.Mesh(new THREE.ConeGeometry(radius,1.55,18,2),greens[i%greens.length]);
+ cone.position.y=y+.4;cone.rotation.y=i*.22;cone.castShadow=true;cone.receiveShadow=true;tree.add(cone);
+}
+// Subtle leaf detail on the silhouette
+const leafGeo=new THREE.IcosahedronGeometry(.065,0);
+for(let i=0;i<650;i++){
+ const h=.8+Math.random()*4.9, f=(h-.8)/4.9, r=2.48*(1-f)*(.78+Math.random()*.24),a=Math.random()*Math.PI*2;
+ const leaf=new THREE.Mesh(leafGeo,greens[Math.floor(Math.random()*greens.length)]);
+ leaf.position.set(Math.cos(a)*r,h,Math.sin(a)*r);leaf.scale.set(.7+Math.random()*.6,.7+Math.random()*.7,.7+Math.random()*.6);tree.add(leaf);
+}
+// Twisting light strand
+const lightMeshes=[],bulbMaterials=[];
+const palette=[0xffd779,0xfff2d1,0x71e9e0,0xe95b52];
+for(let i=0;i<220;i++){
+ const f=i/219,y=.45+f*5.55,r=2.52*(1-f)+.08,a=f*Math.PI*13;
+ const color=palette[i%palette.length];
+ const mat=new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.35,roughness:.25,metalness:.2});
+ const bulb=new THREE.Mesh(new THREE.SphereGeometry(.052,8,6),mat);
+ bulb.position.set(Math.cos(a)*r,y,Math.sin(a)*r);tree.add(bulb);lightMeshes.push(bulb);bulbMaterials.push(mat);
+}
+// ornaments
+for(let i=0;i<38;i++){
+ const f=.12+Math.random()*.78,y=.75+f*5.05,r=2.42*(1-f),a=Math.random()*Math.PI*2;
+ const color=[0xb83f3b,0xd6b45e,0x9ee7df][i%3];
+ const ornament=new THREE.Mesh(new THREE.SphereGeometry(.12,16,12),new THREE.MeshStandardMaterial({color,metalness:.78,roughness:.2}));
+ ornament.position.set(Math.cos(a)*r,y,Math.sin(a)*r);ornament.castShadow=true;tree.add(ornament);
+}
+// topper star
+const shape=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2===0?.43:.18,x=Math.cos(a)*r,y=Math.sin(a)*r;i?shape.lineTo(x,y):shape.moveTo(x,y)}shape.closePath();
+const star=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:.1,bevelEnabled:true,bevelThickness:.035,bevelSize:.025,bevelSegments:2}),new THREE.MeshStandardMaterial({color:0xf1d17b,emissive:0xb17b22,emissiveIntensity:1.2,metalness:.72,roughness:.22}));
+star.position.y=6.45;star.castShadow=true;tree.add(star);
+const starLamp=new THREE.PointLight(0xffd77a,7,5);starLamp.position.set(0,6.55,0);tree.add(starLamp);
+
+// Snow particle system
+const count=700,positions=new Float32Array(count*3),speeds=new Float32Array(count);
+for(let i=0;i<count;i++){positions[i*3]=(Math.random()-.5)*19;positions[i*3+1]=Math.random()*11;positions[i*3+2]=(Math.random()-.5)*16;speeds[i]=.008+Math.random()*.023}
+const snowGeo=new THREE.BufferGeometry();snowGeo.setAttribute('position',new THREE.BufferAttribute(positions,3));
+const snowMat=new THREE.PointsMaterial({color:0xe0ffff,size:.045,transparent:true,opacity:.82,depthWrite:false});
+const snow=new THREE.Points(snowGeo,snowMat);scene.add(snow);
+let snowOn=true,rotateOn=true,lightsOn=true,glowLevel=1.4;
+document.getElementById('snowBtn').onclick=e=>{snowOn=!snowOn;snow.visible=snowOn;e.currentTarget.classList.toggle('active',snowOn);e.currentTarget.textContent=snowOn?'❄ Snow · ON':'❄ Snow · OFF'};
+document.getElementById('rotateBtn').onclick=e=>{rotateOn=!rotateOn;controls.autoRotate=rotateOn;e.currentTarget.classList.toggle('active',rotateOn);e.currentTarget.textContent=rotateOn?'⟳ Auto Orbit · ON':'⟳ Auto Orbit · OFF'};
+document.getElementById('lightsBtn').onclick=e=>{lightsOn=!lightsOn;lightMeshes.forEach(b=>b.visible=lightsOn);starLamp.visible=lightsOn;e.currentTarget.classList.toggle('active',lightsOn);e.currentTarget.textContent=lightsOn?'✦ Lights · ON':'✦ Lights · OFF'};
+document.getElementById('glow').oninput=e=>{glowLevel=+e.target.value;bulbMaterials.forEach(m=>m.emissiveIntensity=glowLevel);starLamp.intensity=5*glowLevel};
+
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();
+ const growth=Math.min(1,t/2.8);tree.scale.setScalar(.15+.85*growth);tree.rotation.y=t*.09;
+ star.rotation.y=t*.6;star.rotation.z=Math.sin(t*1.25)*.07;
+ lightMeshes.forEach((b,i)=>{b.material.emissiveIntensity=glowLevel*(.72+.32*Math.sin(t*2.8+i*.21))});
+ const p=snowGeo.attributes.position.array;for(let i=0;i<count;i++){p[i*3+1]-=speeds[i];p[i*3]+=Math.sin(t+i*.2)*.0018;if(p[i*3+1]<-.1){p[i*3+1]=10+Math.random()*2;p[i*3]=(Math.random()-.5)*19;p[i*3+2]=(Math.random()-.5)*16}}
+ snowGeo.attributes.position.needsUpdate=true;controls.autoRotate=rotateOn;controls.update();renderer.render(scene,camera)}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body>
+</html>
