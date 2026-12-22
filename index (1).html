@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D Tree Animation</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { overflow:hidden; background:#87ceeb; font-family:Arial,sans-serif; }
+  #info {
+    position:fixed; top:16px; left:16px; z-index:2;
+    color:white; background:rgba(10,35,25,.62); padding:14px 18px;
+    border-radius:12px; line-height:1.6; backdrop-filter:blur(8px);
+  }
+  #info h2 { font-size:18px; margin-bottom:4px; }
+  #info p { font-size:13px; }
+  canvas { display:block; }
+</style>
+</head>
+<body>
+<div id="info">
+  <h2>🌳 3D Tree Animation</h2>
+  <p>Drag to rotate · Scroll to zoom</p>
+  <p>Leaves are swaying and falling!</p>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+scene.fog = new THREE.Fog(0x87ceeb, 18, 55);
+
+const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 0.1, 100);
+camera.position.set(8, 6, 12);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1;
+document.body.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera,renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0,3.2,0);
+controls.minDistance = 4;
+controls.maxDistance = 24;
+controls.maxPolarAngle = Math.PI/2.05;
+
+// Lighting
+scene.add(new THREE.HemisphereLight(0xcceeff,0x43552a,2));
+const sun = new THREE.DirectionalLight(0xfff2d2,3);
+sun.position.set(8,12,6);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048,2048);
+scene.add(sun);
+
+// Ground
+const ground = new THREE.Mesh(
+  new THREE.CircleGeometry(22,80),
+  new THREE.MeshStandardMaterial({color:0x4c9a38,roughness:1})
+);
+ground.rotation.x=-Math.PI/2;
+ground.position.y=-0.08;
+ground.receiveShadow=true;
+scene.add(ground);
+
+// Trunk and branches
+const tree = new THREE.Group();
+scene.add(tree);
+const bark = new THREE.MeshStandardMaterial({color:0x694329,roughness:0.9});
+
+function branch(a,b,r1,r2,material=bark) {
+  const start=new THREE.Vector3(...a), end=new THREE.Vector3(...b);
+  const d=end.clone().sub(start);
+  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,d.length(),8),material);
+  mesh.position.copy(start).add(end).multiplyScalar(.5);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
+  mesh.castShadow=true;
+  tree.add(mesh);
+}
+branch([0,0,0],[0.15,4.3,0],0.42,0.18);
+branch([0.05,2.2,0],[ -1.8,4.5,0.2],0.20,0.08);
+branch([0.1,2.8,0],[1.9,4.8,-0.3],0.18,0.07);
+branch([0.1,3.4,0],[0.1,5.5,1.5],0.14,0.06);
+branch([0,3.3,0],[-0.4,5.4,-1.5],0.14,0.06);
+branch([-1.0,3.8,0.1],[-2.5,5.4,0.7],0.09,0.035);
+branch([1.1,4.0,-0.1],[2.6,5.6,-0.8],0.09,0.035);
+
+// Leaf canopy using clusters of spheres
+const leafMaterials=[
+  new THREE.MeshStandardMaterial({color:0x2f8b27,roughness:.8}),
+  new THREE.MeshStandardMaterial({color:0x45a832,roughness:.8}),
+  new THREE.MeshStandardMaterial({color:0x70bd3b,roughness:.8}),
+  new THREE.MeshStandardMaterial({color:0x1f7025,roughness:.8})
+];
+const canopy = new THREE.Group();
+tree.add(canopy);
+const leafGeometry = new THREE.SphereGeometry(0.52,10,8);
+for(let i=0;i<180;i++){
+  const u=Math.random()*Math.PI*2;
+  const v=Math.random()*Math.PI;
+  const radius=2.3+Math.random()*1.5;
+  const x=Math.cos(u)*Math.sin(v)*radius;
+  const y=4.8+Math.cos(v)*2.0;
+  const z=Math.sin(u)*Math.sin(v)*radius;
+  const leaf=new THREE.Mesh(leafGeometry,leafMaterials[Math.floor(Math.random()*leafMaterials.length)]);
+  leaf.position.set(x,y,z);
+  leaf.scale.set(.7+Math.random()*.7,.65+Math.random()*.6,.7+Math.random()*.7);
+  leaf.castShadow=true;
+  canopy.add(leaf);
+}
+
+// Small drifting leaves
+const falling=[];
+const fallGeometry=new THREE.SphereGeometry(.09,6,5);
+const fallMat=new THREE.MeshStandardMaterial({color:0x8bc34a,side:THREE.DoubleSide});
+for(let i=0;i<45;i++){
+  const leaf=new THREE.Mesh(fallGeometry,fallMat);
+  leaf.position.set((Math.random()-.5)*9,Math.random()*8+1,(Math.random()-.5)*8);
+  leaf.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);
+  scene.add(leaf);
+  falling.push(leaf);
+}
+
+// A few rocks
+const rockMat=new THREE.MeshStandardMaterial({color:0x777b78,roughness:1});
+for(let i=0;i<9;i++){
+  const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.25+Math.random()*.25,0),rockMat);
+  const angle=Math.random()*Math.PI*2, r=3+Math.random()*5;
+  rock.position.set(Math.cos(angle)*r,.12,Math.sin(angle)*r);
+  rock.scale.y=.55;
+  rock.castShadow=true;
+  scene.add(rock);
+}
+
+const clock=new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);
+  const t=clock.getElapsedTime();
+  canopy.rotation.z=Math.sin(t*.7)*.035;
+  canopy.rotation.x=Math.sin(t*.5)*.025;
+  tree.rotation.y=Math.sin(t*.2)*.12;
+  falling.forEach((leaf,i)=>{
+    leaf.position.y-=.012+(i%5)*.002;
+    leaf.position.x+=Math.sin(t+i)*.006;
+    leaf.rotation.z+=.02;
+    if(leaf.position.y<0){
+      leaf.position.y=7+Math.random()*3;
+      leaf.position.x=(Math.random()-.5)*9;
+      leaf.position.z=(Math.random()-.5)*8;
+    }
+  });
+  controls.update();
+  renderer.render(scene,camera);
+}
+animate();
+
+addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
